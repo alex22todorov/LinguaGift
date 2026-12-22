@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LinguaGift — прототип</title>
+<meta name="claude:search" content="Прототип Telegram мини-приложения LinguaGift для изучения английского: уроки, преподаватели с разными характерами, коллекция предметов и демо подписок. Похоже на Duolingo.">
+<style>
+:root{color-scheme:light;--bg:#f3efff;--card:#fff;--ink:#231447;--ac:#6b3df0;--line:#d8cdfa;--ok:#c4f0cf;--no:#ffd0d0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#150d2b;--card:#231746;--ink:#f1ecff;--ac:#a88bff;--line:#44317a;--ok:#1d5c34;--no:#7a2a34}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#150d2b;--card:#231746;--ink:#f1ecff;--ac:#a88bff;--line:#44317a;--ok:#1d5c34;--no:#7a2a34}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding:16px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:14px}
+button{font:inherit;color:inherit;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ac)}
+nav button{font-size:13px;padding:8px 2px}
+.on{border-color:var(--ac);font-weight:700}
+.card{background:var(--card);border-radius:18px;padding:14px;margin:10px 0}
+.hero{display:flex;gap:12px;align-items:center}.face{font-size:56px}
+.list{display:grid;gap:8px}.list button{text-align:left}
+.ok{background:var(--ok)}.no{background:var(--no)}
+</style>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+<main><nav id="nav"></nav><div id="app"></div></main>
+<script>
+const T={
+ polite:{n:"Мистер Мемс",f:"🧑‍🏫",hi:"Начнём урок. Обещаю: мемов будет умеренно.",ok:"Отлично! This is fine 🔥, и на этот раз правда fine.",no:"Почти. Stonks пошли вниз, но мы отыграемся."},
+ rude:{n:"Виктор Злой",f:"😠",hi:"Опять ты. Ладно, садись.",ok:"Надо же, правильно. Случайность?",no:"Мимо. Мой кот ответил бы лучше."},
+ anime:{n:"Юки-сэнсэй",f:"🌸",hi:"Привет-привет! Давай учиться вместе ✨",ok:"Сугои! Ты молодец! 💖",no:"Ой, не страшно! В следующий раз получится 🍡"}};
+const Q=[["Я хочу есть",["I am hungry","I have hungry","I am hunger"]],["Она ходит в школу",["She goes to school","She go to school","She going school"]],["Сколько это стоит?",["How much is it?","How many is it?","How much it is?"]],["Вчера я видел его",["I saw him yesterday","I see him yesterday","I have saw him yesterday"]],["У меня есть кот",["I have a cat","I has a cat","I am have a cat"]]];
+const app=document.getElementById("app"),nav=document.getElementById("nav");
+let s={t:"polite",plan:"Бесплатная",items:[],skin:"",claimed:false};
+try{Object.assign(s,JSON.parse(localStorage.getItem("lg")))}catch(e){}
+const save=()=>{try{localStorage.setItem("lg",JSON.stringify(s))}catch(e){}};
+function el(tag,text,parent=app,cls="",click){const e=document.createElement(tag);e.textContent=text;e.className=cls;if(click)e.onclick=click;parent.append(e);return e}
+function teacher(msg){const h=el("div","",app,"card hero");el("div",T[s.t].f+s.skin,h,"face");const d=el("div","",h);el("b",T[s.t].n,d);el("div",msg,d)}
+const gift=()=>{const g=["🎩","👑","🕶️","🎀","🎧"][Math.random()*5|0];s.items.push(g);save();return g};
+
+function home(){app.innerHTML="";teacher(T[s.t].hi);el("p","5 заданий. Чем меньше ошибок, тем выше шанс на подарок.");el("button","Начать урок",app,"on",()=>lesson(0,0))}
+function lesson(i,score){
+  app.innerHTML="";
+  if(i===Q.length){
+    const chance=score===5?15:score===4?7:score===3?3:0,win=Math.random()*100<chance;
+    teacher("Итог: "+score+" из 5. Шанс на подарок был "+chance+"%.");
+    el("div",win?"Вам выпал предмет "+gift()+" (демо, не настоящий NFT). Он в коллекции.":"В этот раз без подарка.",app,"card");
+    el("button","Пройти ещё урок",app,"on",home);return}
+  const [q,o]=Q[i];teacher("Переведи: «"+q+"»");const box=el("div","",app,"list");let done=false;
+  [...o].sort(()=>Math.random()-.5).forEach(a=>{const b=el("button",a,box,"",()=>{
+    if(done)return;done=true;const ok=a===o[0];b.className=ok?"ok":"no";
+    [...box.children].find(x=>x.textContent===o[0]).className="ok";
+    el("p",ok?T[s.t].ok:T[s.t].no);el("button","Дальше",app,"on",()=>lesson(i+1,score+ok));
+  })});
+}
+function teachers(){app.innerHTML="";Object.entries(T).forEach(([k,t])=>{const b=el("button",t.f+" "+t.n+": "+t.hi,app,"card"+(s.t===k?" on":""),()=>{s.t=k;save();teachers()});b.style.width="100%"})}
+function items(){
+  app.innerHTML="";teacher("Твоя коллекция. Надень предмет на меня или подари.");
+  if(!s.items.length)el("p","Пока пусто. Пройдите урок без ошибок.");
+  s.items.forEach((g,i)=>{const r=el("div",g+" ",app,"card");
+    el("button",s.skin===g?"Снять":"Надеть",r,"",()=>{s.skin=s.skin===g?"":g;save();items()});
+    el("button","Подарить другу",r,"",()=>{s.items.splice(i,1);if(!s.items.includes(s.skin))s.skin="";save();items();el("p","Демо: предмет отправлен другу.")})});
+}
+function plans(){
+  app.innerHTML="";
+  [["Бесплатная","Уроки и стандартный набор предметов"],["Про","Все преподаватели, уроки без ограничений"],["Про++","Всё из Про и один гарантированный подарок в месяц"]].forEach(([n,d])=>{
+    const b=el("button",n+": "+d,app,"card"+(s.plan===n?" on":""),()=>{s.plan=n;save();plans()});b.style.width="100%"});
+  if(s.plan==="Про++")el("button",s.claimed?"Подарок за этот месяц получен":"Забрать подарок месяца",app,"on",()=>{if(!s.claimed){s.claimed=true;gift();plans()}});
+  el("p","Демо: оплата не подключена, подписка переключается бесплатно.");
+}
+[["Урок",home],["Учителя",teachers],["Коллекция",items],["Подписка",plans]].forEach(([n,f])=>{const b=el("button",n,nav,"",()=>{[...nav.children].forEach(x=>x.className=x===b?"on":"");f()})});
+nav.firstChild.click();
+if(window.Telegram){Telegram.WebApp.ready();Telegram.WebApp.expand()}
+</script>
+</body>
+</html>
