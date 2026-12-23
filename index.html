@@ -24,6 +24,23 @@ h1{margin:4px 0;font-size:24px}
 nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:440px;margin:auto;display:flex;gap:4px;background:var(--card);border-radius:22px;padding:6px}
 nav button{margin:0;padding:10px 2px;font-size:13px;color:var(--dim)}
 nav button.on{color:var(--ac);border-color:var(--ac)}
+.pill{display:inline-block;width:auto;margin:0;padding:8px 18px;border:1.5px solid var(--ac);border-radius:30px;background:var(--card);color:var(--ink);font:inherit}
+.scene{display:flex;gap:6px;height:220px;overflow:hidden;align-items:flex-start;margin-top:8px}
+.scene img{width:46%;max-width:190px}
+.bubble{flex:1;text-align:left;border:1.5px solid var(--ac);margin-top:30px;font-size:14px}
+.bubble b{display:block;color:var(--ac);margin-top:6px}
+.head{display:flex;justify-content:space-between;align-items:center;position:relative;margin:0 0 16px}
+.head h1{font-size:20px}
+.path{position:relative;text-align:left}.path svg{position:absolute;left:0;top:0}
+.step{position:relative;height:100px}
+.path button{position:absolute;margin:0}
+button.node{width:72px;height:72px;border-radius:50%;border:3px solid var(--ac);font-size:30px;padding:0;z-index:1;box-shadow:0 0 16px var(--glow)}
+button.label{top:8px;height:56px;padding:0 16px 0 48px;display:flex;justify-content:space-between;align-items:center;border-color:var(--glow)}
+.badge{position:absolute;top:-4px;font-style:normal;font-size:13px;background:var(--ac);color:#fff;border-radius:50%;width:24px;height:24px;text-align:center;z-index:2}
+.ava{width:140px;height:140px;border-radius:50%;margin:18px auto 0;border:4px solid var(--ac);box-shadow:0 0 30px var(--ac);position:relative;background:var(--card) center/cover;font-size:64px;line-height:132px}
+.ava label{position:absolute;right:-6px;bottom:0;width:44px;height:44px;line-height:40px;font-size:20px;border-radius:50%;background:var(--card);border:2px solid var(--ac);cursor:pointer}
+.stats i{display:block;font-style:normal;font-size:28px}
+nav svg{display:block;margin:0 auto 4px;width:24px;height:24px;fill:currentColor}
 </style>
 </head>
 <body>
@@ -55,12 +72,25 @@ function garfield(mood,msg,small){
 const done=()=>Math.min(u.progress,L.length);
 function home(){
   app.innerHTML="";nav.hidden=false;
-  el("h1","Гарфилд");el("div","Твой преподаватель · A1","dim");
-  garfield(4,"Привет! Выбирай урок. Если ошибёшься, я подскажу, что не так.");
-  L.forEach((l,i)=>{const b=el("button","","row",()=>lesson(i,[],0));
-    el("span",(i+1)+". "+l.title,"",null,b);el("span",i<done()?"✓":i>done()?"🔒":"▶","",null,b);b.disabled=i>done()});
+  el("button","👤 Выбери учителя ⌄","pill",()=>popup("Сейчас доступен Гарфилд. Другие преподаватели скоро появятся."));
+  el("div","Твой преподаватель • A1","dim");
+  const sc=el("div","","scene");const g=el("img","","",null,sc);g.src="g4.webp";g.alt="Гарфилд";
+  const bub=el("div","Привет! Выбирай урок. Если ошибёшься, я подскажу, что не так."+(u.skin?" "+u.skin:""),"card bubble",null,sc);el("b","— Гарфилд","",null,bub);
+  const h=el("div","","card head");el("h1","📖 Уроки","",null,h);el("button","Уровень A1 ⌄","pill",()=>popup("Пока открыт только уровень A1."),h);
+  const path=el("div","","path"),X=[20,110,20,75,20],ns="http://www.w3.org/2000/svg";
+  const svg=document.createElementNS(ns,"svg"),line=document.createElementNS(ns,"path");
+  svg.setAttribute("width","100%");svg.setAttribute("height",L.length*100);
+  let d="";L.forEach((l,i)=>{const x=X[i%5]+36,y=i*100+36;d+=i?` C${X[(i-1)%5]+36} ${y-30} ${x} ${y-70} ${x} ${y}`:`M${x} ${y}`});
+  line.setAttribute("d",d);line.setAttribute("style","fill:none;stroke:var(--ac);stroke-width:4;stroke-dasharray:10 8");svg.append(line);path.append(svg);
+  L.forEach((l,i)=>{const row=el("div","","step",null,path),x=X[i%5],lock=i>done(),go=()=>lesson(i,[],0);
+    const lab=el("button","","label",go,row);lab.style.left=x+36+"px";lab.style.width="calc(100% - "+(x+36)+"px)";
+    el("span",(i+1)+". "+l.title,"",null,lab);el("span","›","",null,lab);
+    const node=el("button",["📖","👤","🏠","🍎","🔢"][i%5],"node",go,row);node.style.left=x+"px";node.setAttribute("aria-label",l.title);
+    lab.disabled=node.disabled=lock;
+    if(i<done()||lock)el("i",lock?"🔒":"✓","badge",null,row).style.left=x+52+"px"});
   el("p","Следующий урок открывается за 4 из 5.","dim");
 }
+function popup(m){if(tg&&tg.isVersionAtLeast("6.2"))tg.showAlert(m);else alert(m)}
 function lesson(n,answers,mistakes){
   app.innerHTML="";nav.hidden=true;scrollTo(0,0);
   const Q=L[n].q,i=answers.length;
@@ -96,15 +126,25 @@ function plans(){
   el("p","Оплата появится позже.","dim");
 }
 function profile(){
-  app.innerHTML="";const i=el("img","","hero small");i.src="g4.webp";i.alt="";
-  el("h1",(tg&&tg.initDataUnsafe.user||{}).first_name||"Ученик");
-  const s=el("div","","stats card");
-  [[u.lessons,"пройдено"],[done()+"/"+L.length,"уровни"],[u.items.length,"предметы"]].forEach(([v,n])=>{const d=el("div",n,"dim",null,s);const b=document.createElement("b");b.textContent=v;d.prepend(b)});
-  const light=document.documentElement.dataset.theme==="light";
-  el("button",light?"🌙 Включить тёмную тему":"☀️ Включить светлую тему","",()=>{theme(light?"dark":"light");profile()});
-  el("div","Другие преподаватели скоро появятся.","card dim");
+  app.innerHTML="";const tu=tg&&tg.initDataUnsafe.user||{},light=document.documentElement.dataset.theme==="light";
+  const toggle=()=>{theme(light?"dark":"light");profile()};
+  const h=el("div","","head");el("span","","",null,h).style.width="44px";el("h1","👤 Профиль","",null,h);
+  const gear=el("button","⚙️","pill",toggle,h);gear.setAttribute("aria-label","Сменить тему");
+  el("div","Твой уровень: A1","pill");
+  const av=el("div","","ava");let pic=tu.photo_url;try{pic=localStorage.getItem("ava")||pic}catch(e){}
+  if(pic)av.style.backgroundImage='url("'+pic+'")';else av.textContent="🙂";
+  const lab=el("label","✏️","",null,av),f=el("input","","",null,lab);f.type="file";f.accept="image/*";f.hidden=true;
+  f.onchange=()=>{const img=new Image();img.onload=()=>{const c=document.createElement("canvas");c.width=c.height=256;const m=Math.min(img.width,img.height);
+    c.getContext("2d").drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,256,256);
+    try{localStorage.setItem("ava",c.toDataURL("image/jpeg",.85))}catch(e){}profile()};img.src=URL.createObjectURL(f.files[0])};
+  el("h1",(tu.first_name||"Ученик")+(tu.username?" @"+tu.username:""));
+  const st=el("div","","stats card");
+  [["📖",u.lessons,"пройдено"],["🏆",done()+"/"+L.length,"уровни"],["⭐",u.items.length,"предметы"]].forEach(([ic,v,n])=>{const d=el("div","","dim",null,st);el("i",ic,"",null,d);el("b",v,"",null,d);el("span",n,"",null,d)});
+  el("button",light?"🌙 Включить тёмную тему  ›":"☀️ Включить светлую тему  ›","",toggle);
+  el("div","📊 Другие преподаватели скоро появятся.","card dim");
 }
-[["Уроки",home],["Коллекция",collection],["Подписка",plans],["Профиль",profile]].forEach(([n,f])=>{const b=el("button",n,"",()=>{[...nav.children].forEach(x=>x.className=x===b?"on":"");scrollTo(0,0);f()},nav)});
+const ICON={"Уроки":"M2 4c4-1 7 0 9 2v15c-2-2-5-2-9-1zM22 4c-4-1-7 0-9 2v15c2-2 5-2 9-1z","Коллекция":"M12 2l3 7 7 .5-5.5 4.8L18.2 22 12 18l-6.2 4 1.7-7.7L2 9.5 9 9z","Подписка":"M3 7l5 4 4-7 4 7 5-4-2 12H5z","Профиль":"M12 3a5 5 0 110 10 5 5 0 010-10zM3 22c0-10 18-10 18 0z"};
+[["Уроки",home],["Коллекция",collection],["Подписка",plans],["Профиль",profile]].forEach(([n,f])=>{const b=el("button",n,"",()=>{[...nav.children].forEach(x=>x.className=x===b?"on":"");scrollTo(0,0);f()},nav);b.insertAdjacentHTML("afterbegin",'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+ICON[n]+'"/></svg>')});
 if(tg){tg.ready();tg.expand()}
 nav.hidden=true;
 api("load").then(()=>{nav.hidden=false;nav.firstChild.click()}).catch(fail);
