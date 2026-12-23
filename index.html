@@ -33,46 +33,48 @@ const T={
  anime:{n:"Юки-сэнсэй",f:"🌸",hi:"Привет-привет! Давай учиться вместе ✨",ok:"Сугои! Ты молодец! 💖",no:"Ой, не страшно! В следующий раз получится 🍡"}};
 const Q=[["Я хочу есть",["I am hungry","I have hungry","I am hunger"]],["Она ходит в школу",["She goes to school","She go to school","She going school"]],["Сколько это стоит?",["How much is it?","How many is it?","How much it is?"]],["Вчера я видел его",["I saw him yesterday","I see him yesterday","I have saw him yesterday"]],["У меня есть кот",["I have a cat","I has a cat","I am have a cat"]]];
 const app=document.getElementById("app"),nav=document.getElementById("nav");
-let s={t:"polite",plan:"Бесплатная",items:[],skin:"",claimed:false};
-try{Object.assign(s,JSON.parse(localStorage.getItem("lg")))}catch(e){}
-const save=()=>{try{localStorage.setItem("lg",JSON.stringify(s))}catch(e){}};
+const API="ВСТАВЬТЕ_АДРЕС_СЕРВЕРА";
+let s={t:"polite",plan:"free",skin:"",items:[],lessons:0};
+async function api(action,data={}){
+  const r=await fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({initData:window.Telegram?Telegram.WebApp.initData:"",action,...data})});
+  const j=await r.json();if(!r.ok)throw new Error(j.error);
+  const u=j.user;s={t:u.teacher,plan:u.plan,skin:u.skin,items:u.items,lessons:u.lessons};return j.result;
+}
+const fail=e=>{app.innerHTML="";el("div","Нет связи с сервером: "+e.message,app,"card")};
 function el(tag,text,parent=app,cls="",click){const e=document.createElement(tag);e.textContent=text;e.className=cls;if(click)e.onclick=click;parent.append(e);return e}
 function teacher(msg){const h=el("div","",app,"card hero");el("div",T[s.t].f+s.skin,h,"face");const d=el("div","",h);el("b",T[s.t].n,d);el("div",msg,d)}
-const gift=()=>{const g=["🎩","👑","🕶️","🎀","🎧"][Math.random()*5|0];s.items.push(g);save();return g};
-
-function home(){app.innerHTML="";teacher(T[s.t].hi);el("p","5 заданий. Чем меньше ошибок, тем выше шанс на подарок.");el("button","Начать урок",app,"on",()=>lesson(0,0))}
-function lesson(i,score){
+function home(){app.innerHTML="";teacher(T[s.t].hi);el("p","Пройдено уроков: "+s.lessons+". 5 заданий. Чем меньше ошибок, тем выше шанс на подарок.");el("button","Начать урок",app,"on",()=>lesson(0,[]))}
+function lesson(i,answers){
   app.innerHTML="";
   if(i===Q.length){
-    const chance=score===5?15:score===4?7:score===3?3:0,win=Math.random()*100<chance;
-    teacher("Итог: "+score+" из 5. Шанс на подарок был "+chance+"%.");
-    el("div",win?"Вам выпал предмет "+gift()+" (демо, не настоящий NFT). Он в коллекции.":"В этот раз без подарка.",app,"card");
-    el("button","Пройти ещё урок",app,"on",home);return}
+    teacher("Проверяю...");
+    api("lesson",{answers}).then(r=>{app.innerHTML="";
+      teacher("Итог: "+r.score+" из 5. Шанс на подарок был "+r.chance+"%.");
+      el("div",r.item?"Вам выпал предмет "+r.item+". Он в коллекции.":"В этот раз без подарка.",app,"card");
+      el("button","Пройти ещё урок",app,"on",home)}).catch(fail);
+    return}
   const [q,o]=Q[i];teacher("Переведи: «"+q+"»");const box=el("div","",app,"list");let done=false;
   [...o].sort(()=>Math.random()-.5).forEach(a=>{const b=el("button",a,box,"",()=>{
     if(done)return;done=true;const ok=a===o[0];b.className=ok?"ok":"no";
     [...box.children].find(x=>x.textContent===o[0]).className="ok";
-    el("p",ok?T[s.t].ok:T[s.t].no);el("button","Дальше",app,"on",()=>lesson(i+1,score+ok));
+    el("p",ok?T[s.t].ok:T[s.t].no);el("button","Дальше",app,"on",()=>lesson(i+1,[...answers,a]));
   })});
 }
-function teachers(){app.innerHTML="";Object.entries(T).forEach(([k,t])=>{const b=el("button",t.f+" "+t.n+": "+t.hi,app,"card"+(s.t===k?" on":""),()=>{s.t=k;save();teachers()});b.style.width="100%"})}
+function teachers(){app.innerHTML="";Object.entries(T).forEach(([k,t])=>{const b=el("button",t.f+" "+t.n+": "+t.hi,app,"card"+(s.t===k?" on":""),()=>{api("settings",{teacher:k}).then(teachers).catch(fail)});b.style.width="100%"})}
 function items(){
-  app.innerHTML="";teacher("Твоя коллекция. Надень предмет на меня или подари.");
+  app.innerHTML="";teacher("Твоя коллекция. Надень предмет на меня.");
   if(!s.items.length)el("p","Пока пусто. Пройдите урок без ошибок.");
-  s.items.forEach((g,i)=>{const r=el("div",g+" ",app,"card");
-    el("button",s.skin===g?"Снять":"Надеть",r,"",()=>{s.skin=s.skin===g?"":g;save();items()});
-    el("button","Подарить другу",r,"",()=>{s.items.splice(i,1);if(!s.items.includes(s.skin))s.skin="";save();items();el("p","Демо: предмет отправлен другу.")})});
+  s.items.forEach(g=>{const r=el("div",g+" ",app,"card");
+    el("button",s.skin===g?"Снять":"Надеть",r,"",()=>api("settings",{skin:s.skin===g?"":g}).then(items).catch(fail))});
 }
 function plans(){
   app.innerHTML="";
-  [["Бесплатная","Уроки и стандартный набор предметов"],["Про","Все преподаватели, уроки без ограничений"],["Про++","Всё из Про и один гарантированный подарок в месяц"]].forEach(([n,d])=>{
-    const b=el("button",n+": "+d,app,"card"+(s.plan===n?" on":""),()=>{s.plan=n;save();plans()});b.style.width="100%"});
-  if(s.plan==="Про++")el("button",s.claimed?"Подарок за этот месяц получен":"Забрать подарок месяца",app,"on",()=>{if(!s.claimed){s.claimed=true;gift();plans()}});
-  el("p","Демо: оплата не подключена, подписка переключается бесплатно.");
+  [["free","Бесплатная","Уроки и стандартный набор предметов"],["pro","Про","Все преподаватели, уроки без ограничений"],["pro2","Про++","Всё из Про и подарок раз в месяц"]].forEach(([k,n,d])=>el("div",n+": "+d,app,"card"+(s.plan===k?" on":"")));
+  el("p","Оплата подписок появится позже.");
 }
 [["Урок",home],["Учителя",teachers],["Коллекция",items],["Подписка",plans]].forEach(([n,f])=>{const b=el("button",n,nav,"",()=>{[...nav.children].forEach(x=>x.className=x===b?"on":"");f()})});
-nav.firstChild.click();
 if(window.Telegram){Telegram.WebApp.ready();Telegram.WebApp.expand()}
+api("load").then(()=>nav.firstChild.click()).catch(fail);
 </script>
 </body>
 </html>
