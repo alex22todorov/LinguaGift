@@ -3,78 +3,111 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>LinguaGift — прототип</title>
-<meta name="claude:search" content="Прототип Telegram мини-приложения LinguaGift для изучения английского: уроки, преподаватели с разными характерами, коллекция предметов и демо подписок. Похоже на Duolingo.">
-<style>
-:root{color-scheme:light;--bg:#f3efff;--card:#fff;--ink:#231447;--ac:#6b3df0;--line:#d8cdfa;--ok:#c4f0cf;--no:#ffd0d0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#150d2b;--card:#231746;--ink:#f1ecff;--ac:#a88bff;--line:#44317a;--ok:#1d5c34;--no:#7a2a34}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#150d2b;--card:#231746;--ink:#f1ecff;--ac:#a88bff;--line:#44317a;--ok:#1d5c34;--no:#7a2a34}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
-main{max-width:460px;margin:auto;padding:16px}
-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:14px}
-button{font:inherit;color:inherit;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px;cursor:pointer}
-button:focus-visible{outline:3px solid var(--ac)}
-nav button{font-size:13px;padding:8px 2px}
-.on{border-color:var(--ac);font-weight:700}
-.card{background:var(--card);border-radius:18px;padding:14px;margin:10px 0}
-.hero{display:flex;gap:12px;align-items:center}.face{font-size:56px}
-.list{display:grid;gap:8px}.list button{text-align:left}
-.ok{background:var(--ok)}.no{background:var(--no)}
-</style>
+<title>LinguaGift</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#0a0e19;--card:#141b2d;--ink:#f2f5ff;--dim:#8a94ad;--ac:#4d8dff;--glow:#16377a;--ok:#163f9e;--no:#6b2338;color-scheme:dark}
+:root[data-theme=light]{--bg:#eef3fd;--card:#fff;--ink:#101a33;--dim:#5d6884;--ac:#2563eb;--glow:#b7cfff;--ok:#bcd4ff;--no:#ffc9d2;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(90% 320px at 50% 0,var(--glow),transparent) no-repeat,var(--bg);min-height:100vh;color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+#app{max-width:460px;margin:auto;padding:20px 16px 100px;text-align:center}
+button{font:inherit;color:inherit;background:var(--card);border:1.5px solid transparent;border-radius:16px;padding:14px;cursor:pointer;width:100%;margin-top:10px}
+button:disabled{opacity:.45}
+button.main{background:var(--ac);color:#fff;font-weight:700}
+button.row{display:flex;justify-content:space-between;text-align:left}
+button.ok{background:var(--ok);border-color:var(--ac);opacity:1}button.no{background:var(--no);opacity:1}
+.card{background:var(--card);border-radius:18px;padding:14px;margin-top:10px}
+.dim{color:var(--dim);font-size:14px}
+.hero{height:250px;max-width:100%;object-fit:contain}.hero.small{height:170px}
+h1{margin:4px 0;font-size:24px}
+.stats{display:flex;gap:8px}.stats div{flex:1}.stats b{display:block;font-size:22px;color:var(--ac)}
+nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:440px;margin:auto;display:flex;gap:4px;background:var(--card);border-radius:22px;padding:6px}
+nav button{margin:0;padding:10px 2px;font-size:13px;color:var(--dim)}
+nav button.on{color:var(--ac);border-color:var(--ac)}
+</style>
 </head>
 <body>
-<main><nav id="nav"></nav><div id="app"></div></main>
+<div id="app">Загрузка…</div>
+<nav id="nav"></nav>
+<script src="config.js"></script>
 <script>
-const T={
- polite:{n:"Мистер Мемс",f:"🧑‍🏫",hi:"Начнём урок. Обещаю: мемов будет умеренно.",ok:"Отлично! This is fine 🔥, и на этот раз правда fine.",no:"Почти. Stonks пошли вниз, но мы отыграемся."},
- rude:{n:"Виктор Злой",f:"😠",hi:"Опять ты. Ладно, садись.",ok:"Надо же, правильно. Случайность?",no:"Мимо. Мой кот ответил бы лучше."},
- anime:{n:"Юки-сэнсэй",f:"🌸",hi:"Привет-привет! Давай учиться вместе ✨",ok:"Сугои! Ты молодец! 💖",no:"Ой, не страшно! В следующий раз получится 🍡"}};
-const Q=[["Я хочу есть",["I am hungry","I have hungry","I am hunger"]],["Она ходит в школу",["She goes to school","She go to school","She going school"]],["Сколько это стоит?",["How much is it?","How many is it?","How much it is?"]],["Вчера я видел его",["I saw him yesterday","I see him yesterday","I have saw him yesterday"]],["У меня есть кот",["I have a cat","I has a cat","I am have a cat"]]];
-const app=document.getElementById("app"),nav=document.getElementById("nav");
-const API="https://linguagift.alex22todorov.workers.dev";
-let s={t:"polite",plan:"free",skin:"",items:[],lessons:0};
+const tg=window.Telegram&&Telegram.WebApp,app=document.getElementById("app"),nav=document.getElementById("nav");
+let u={},L=[];
+function theme(t){
+  document.documentElement.dataset.theme=t;try{localStorage.setItem("theme",t)}catch(e){}
+  if(tg&&tg.isVersionAtLeast("6.1")){const c=t==="light"?"#eef3fd":"#0a0e19";tg.setHeaderColor(c);tg.setBackgroundColor(c)}
+}
+let t="dark";try{t=localStorage.getItem("theme")||t}catch(e){}
+theme(t);
 async function api(action,data={}){
-  const r=await fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({initData:window.Telegram?Telegram.WebApp.initData:"",action,...data})});
+  const r=await fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({initData:tg?tg.initData:"",action,...data})});
   const j=await r.json();if(!r.ok)throw new Error(j.error);
-  const u=j.user;s={t:u.teacher,plan:u.plan,skin:u.skin,items:u.items,lessons:u.lessons};return j.result;
+  u=j.user;L=j.lessons;return j.result;
 }
-const fail=e=>{app.innerHTML="";el("div","Нет связи с сервером: "+e.message,app,"card")};
-function el(tag,text,parent=app,cls="",click){const e=document.createElement(tag);e.textContent=text;e.className=cls;if(click)e.onclick=click;parent.append(e);return e}
-function teacher(msg){const h=el("div","",app,"card hero");el("div",T[s.t].f+s.skin,h,"face");const d=el("div","",h);el("b",T[s.t].n,d);el("div",msg,d)}
-function home(){app.innerHTML="";teacher(T[s.t].hi);el("p","Пройдено уроков: "+s.lessons+". 5 заданий. Чем меньше ошибок, тем выше шанс на подарок.");el("button","Начать урок",app,"on",()=>lesson(0,[]))}
-function lesson(i,answers){
-  app.innerHTML="";
+function el(tag,text,cls="",click,parent=app){const e=document.createElement(tag);e.textContent=text;e.className=cls;if(click)e.onclick=click;parent.append(e);return e}
+const fail=e=>{app.innerHTML="";el("div","Нет связи с сервером: "+e.message,"card")};
+// 0 — самый злой, 5 — самый весёлый
+function garfield(mood,msg,small){
+  const i=el("img","","hero"+(small?" small":""));i.src="g"+mood+".webp";i.alt="Гарфилд";
+  if(u.skin)el("div",u.skin);
+  el("div",msg,"card");
+}
+const done=()=>Math.min(u.progress,L.length);
+function home(){
+  app.innerHTML="";nav.hidden=false;
+  el("h1","Гарфилд");el("div","Твой преподаватель · A1","dim");
+  garfield(4,"Привет! Выбирай урок. Если ошибёшься, я подскажу, что не так.");
+  L.forEach((l,i)=>{const b=el("button","","row",()=>lesson(i,[],0));
+    el("span",(i+1)+". "+l.title,"",null,b);el("span",i<done()?"✓":i>done()?"🔒":"▶","",null,b);b.disabled=i>done()});
+  el("p","Следующий урок открывается за 4 из 5.","dim");
+}
+function lesson(n,answers,mistakes){
+  app.innerHTML="";nav.hidden=true;scrollTo(0,0);
+  const Q=L[n].q,i=answers.length;
   if(i===Q.length){
-    teacher("Проверяю...");
-    api("lesson",{answers}).then(r=>{app.innerHTML="";
-      teacher("Итог: "+r.score+" из 5. Шанс на подарок был "+r.chance+"%.");
-      el("div",r.item?"Вам выпал предмет "+r.item+". Он в коллекции.":"В этот раз без подарка.",app,"card");
-      el("button","Пройти ещё урок",app,"on",home)}).catch(fail);
+    el("div","Проверяю…","dim");
+    api("lesson",{level:n,answers}).then(r=>{app.innerHTML="";
+      el("h1",r.score+" из 5");
+      garfield(r.score,["Так, это никуда не годится! Повторим.","Ну как же так?! Давай ещё раз.","Я немного сержусь. Нужно повторить.","Неплохо, но можно лучше.","Отличная работа! Почти без ошибок.","ИДЕАЛЬНО! Я в восторге!"][r.score]);
+      el("div",r.item?"Тебе выпал предмет "+r.item+"!":"Шанс на подарок был "+r.chance+"%.","card");
+      el("button","Продолжить","main",home)}).catch(fail);
     return}
-  const [q,o]=Q[i];teacher("Переведи: «"+q+"»");const box=el("div","",app,"list");let done=false;
-  [...o].sort(()=>Math.random()-.5).forEach(a=>{const b=el("button",a,box,"",()=>{
-    if(done)return;done=true;const ok=a===o[0];b.className=ok?"ok":"no";
-    [...box.children].find(x=>x.textContent===o[0]).className="ok";
-    el("p",ok?T[s.t].ok:T[s.t].no);el("button","Дальше",app,"on",()=>lesson(i+1,[...answers,a]));
-  })});
+  const [q,right,w1,w2,hint]=Q[i];
+  el("div",L[n].title+" · "+(i+1)+" из "+Q.length,"dim");
+  garfield(Math.max(0,4-mistakes),"Переведи: «"+q+"»",true);
+  const img=app.querySelector("img"),say=app.querySelector(".card");
+  const buttons=[right,w1,w2].sort(()=>Math.random()-.5).map(a=>el("button",a,"",e=>{
+    const ok=a===right,m=mistakes+(ok?0:1);
+    buttons.forEach(b=>{b.disabled=true;if(b.textContent===right)b.className="ok"});
+    if(!ok){e.target.className="no";e.target.disabled=false;e.target.onclick=null}
+    img.src="g"+(ok?(m?Math.max(0,4-m):5):Math.max(0,4-m))+".webp";
+    say.textContent=ok?"Верно! "+hint:"Не совсем. Правильно: "+right+". "+hint;
+    el("button","Дальше","main",()=>lesson(n,[...answers,a],m));
+  }));
+  el("button","Выйти из урока","",home);
 }
-function teachers(){app.innerHTML="";Object.entries(T).forEach(([k,t])=>{const b=el("button",t.f+" "+t.n+": "+t.hi,app,"card"+(s.t===k?" on":""),()=>{api("settings",{teacher:k}).then(teachers).catch(fail)});b.style.width="100%"})}
-function items(){
-  app.innerHTML="";teacher("Твоя коллекция. Надень предмет на меня.");
-  if(!s.items.length)el("p","Пока пусто. Пройдите урок без ошибок.");
-  s.items.forEach(g=>{const r=el("div",g+" ",app,"card");
-    el("button",s.skin===g?"Снять":"Надеть",r,"",()=>api("settings",{skin:s.skin===g?"":g}).then(items).catch(fail))});
+function collection(){
+  app.innerHTML="";el("h1","Коллекция");garfield(4,u.items.length?"Что мне надеть?":"Пока пусто. Проходи уроки без ошибок.");
+  u.items.forEach(g=>el("button",g+(u.skin===g?" Снять":" Надеть"),"",()=>api("settings",{skin:u.skin===g?"":g}).then(collection).catch(fail)));
 }
 function plans(){
-  app.innerHTML="";
-  [["free","Бесплатная","Уроки и стандартный набор предметов"],["pro","Про","Все преподаватели, уроки без ограничений"],["pro2","Про++","Всё из Про и подарок раз в месяц"]].forEach(([k,n,d])=>el("div",n+": "+d,app,"card"+(s.plan===k?" on":"")));
-  el("p","Оплата подписок появится позже.");
+  app.innerHTML="";el("h1","Подписка");
+  [["free","Бесплатная","Уроки и базовый преподаватель"],["pro","Про","Все преподаватели, уроки без ограничений"],["pro2","Про++","Всё из Про и подарок раз в месяц"]].forEach(([k,n,d])=>el("div",n+(u.plan===k?" (ваша)":"")+": "+d,"card"));
+  el("p","Оплата появится позже.","dim");
 }
-[["Урок",home],["Учителя",teachers],["Коллекция",items],["Подписка",plans]].forEach(([n,f])=>{const b=el("button",n,nav,"",()=>{[...nav.children].forEach(x=>x.className=x===b?"on":"");f()})});
-if(window.Telegram){Telegram.WebApp.ready();Telegram.WebApp.expand()}
-api("load").then(()=>nav.firstChild.click()).catch(fail);
+function profile(){
+  app.innerHTML="";const i=el("img","","hero small");i.src="g4.webp";i.alt="";
+  el("h1",(tg&&tg.initDataUnsafe.user||{}).first_name||"Ученик");
+  const s=el("div","","stats card");
+  [[u.lessons,"пройдено"],[done()+"/"+L.length,"уровни"],[u.items.length,"предметы"]].forEach(([v,n])=>{const d=el("div",n,"dim",null,s);const b=document.createElement("b");b.textContent=v;d.prepend(b)});
+  const light=document.documentElement.dataset.theme==="light";
+  el("button",light?"🌙 Включить тёмную тему":"☀️ Включить светлую тему","",()=>{theme(light?"dark":"light");profile()});
+  el("div","Другие преподаватели скоро появятся.","card dim");
+}
+[["Уроки",home],["Коллекция",collection],["Подписка",plans],["Профиль",profile]].forEach(([n,f])=>{const b=el("button",n,"",()=>{[...nav.children].forEach(x=>x.className=x===b?"on":"");scrollTo(0,0);f()},nav)});
+if(tg){tg.ready();tg.expand()}
+nav.hidden=true;
+api("load").then(()=>{nav.hidden=false;nav.firstChild.click()}).catch(fail);
 </script>
 </body>
 </html>
