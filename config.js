@@ -1,1 +1,1 @@
-const API = "ВСТАВЬТЕ_АДРЕС_СЕРВЕРА";
+const API = "https://linguagift.alex22todorov.workers.dev";
