@@ -33,7 +33,7 @@ const T={
  anime:{n:"Юки-сэнсэй",f:"🌸",hi:"Привет-привет! Давай учиться вместе ✨",ok:"Сугои! Ты молодец! 💖",no:"Ой, не страшно! В следующий раз получится 🍡"}};
 const Q=[["Я хочу есть",["I am hungry","I have hungry","I am hunger"]],["Она ходит в школу",["She goes to school","She go to school","She going school"]],["Сколько это стоит?",["How much is it?","How many is it?","How much it is?"]],["Вчера я видел его",["I saw him yesterday","I see him yesterday","I have saw him yesterday"]],["У меня есть кот",["I have a cat","I has a cat","I am have a cat"]]];
 const app=document.getElementById("app"),nav=document.getElementById("nav");
-const API="ВСТАВЬТЕ_АДРЕС_СЕРВЕРА";
+const API="https://linguagift.alex22todorov.workers.dev";
 let s={t:"polite",plan:"free",skin:"",items:[],lessons:0};
 async function api(action,data={}){
   const r=await fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({initData:window.Telegram?Telegram.WebApp.initData:"",action,...data})});
