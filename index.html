@@ -61,6 +61,19 @@ button.node img{width:40px;height:40px;object-fit:contain}
 .switch{width:52px;height:30px;border-radius:30px;background:#1677ff;position:relative;flex:none}
 .switch:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff}
 .switch.on:after{left:25px}
+body,:root[data-theme=dark] body{background:#02104a}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:url(bg.webp) top center/cover}
+#sheet{position:fixed;left:0;right:0;margin:auto;max-width:460px;top:8px;bottom:0;display:flex;flex-direction:column;transition:transform .25s}
+#grab{touch-action:none;cursor:grab}#grab img{display:block;width:96%;margin:auto}
+#sbody{flex:1;overflow-y:auto;overscroll-behavior:contain;margin:-1px 2% 0;padding:8px 6px 110px;background:#06155a url(pmid.webp) top/100% 100px}
+#sbody .path{background:none}#sbody .path svg{top:0}
+#sbody .step{height:92px}
+#sbody button.node{width:74px;height:74px;overflow:hidden;background:#06155a;border-color:#1677ff}
+#sbody button.node img{width:100%;height:100%}
+#sbody button.label{background:#081c70;border-color:#1677ff}
+.step.done button{border-color:#35e6ff!important;box-shadow:0 0 14px #1fd5ff}.step.done button.label{background:#0758b8}
+.step.lock button{filter:grayscale(1);opacity:.6}
+nav{z-index:5;background:#08185c}
 </style>
 </head>
 <body>
@@ -74,8 +87,7 @@ function theme(t){
   document.documentElement.dataset.theme=t;try{localStorage.setItem("theme",t)}catch(e){}
   if(tg&&tg.isVersionAtLeast("6.1")){const c=t==="light"?"#eef3fd":"#0a0e19";tg.setHeaderColor(c);tg.setBackgroundColor(c)}
 }
-let t="dark";try{t=localStorage.getItem("theme")||t}catch(e){}
-theme(t);
+theme("dark");
 async function api(action,data={}){
   const r=await fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({initData:tg?tg.initData:"",action,...data})});
   const j=await r.json();if(!r.ok)throw new Error(j.error);
@@ -91,24 +103,44 @@ function garfield(mood,msg,small){
   el("div",msg,"card");
 }
 const done=()=>Math.min(u.progress,L.length);
+const T=["Приветствия","О себе","Семья","Еда","Хобби","Мир","Погода","Животные","Покупки","Здоровье","Повторение"];
+let opened=false;
 function home(){
-  app.innerHTML="";nav.hidden=false;
+  app.innerHTML="";nav.hidden=false;scrollTo(0,0);
   el("button","👤 Выбери учителя ⌄","pill",()=>popup("Сейчас доступен Гарфилд. Другие преподаватели скоро появятся."));
   el("div","Твой преподаватель • A1","dim");
   const sc=el("div","","scene");const g=el("img","","",null,sc);g.src="hero.webp";g.alt="Гарфилд";
-  const bub=el("div","Привет! Выбирай урок. Если ошибёшься, я подскажу, что не так."+(u.skin?" "+u.skin:""),"card bubble",null,sc);el("b","— Гарфилд","",null,bub);
-  const h=el("div","","card head");icon("book",el("h1","Уроки","",null,h));const ht=h.querySelector("h1");ht.prepend(ht.lastChild);el("button","Уровень A1 ⌄","pill",()=>popup("Пока открыт только уровень A1."),h);
-  const path=el("div","","path"),X=[20,110,20,75,20],ns="http://www.w3.org/2000/svg";
+  const bub=el("div","Привет! Выбирай тему. Если ошибёшься, я подскажу, что не так."+(u.skin?" "+u.skin:""),"card bubble",null,sc);el("b","— Гарфилд","",null,bub);
+  const sheet=el("div","");sheet.id="sheet";
+  const grab=el("div","","",null,sheet);grab.id="grab";const head=el("img","","",null,grab);head.src="phead.webp";head.alt="Уроки";head.draggable=false;
+  const body=el("div","","",null,sheet);body.id="sbody";
+  const low=()=>Math.round(innerHeight*.4);
+  const set=o=>{opened=o;sheet.style.transform="translateY("+(o?0:low())+"px)"};
+  let y0=null,from=0,dy=0;
+  grab.onpointerdown=e=>{y0=e.clientY;from=opened?0:low();dy=0;grab.setPointerCapture(e.pointerId);sheet.style.transition="none"};
+  grab.onpointermove=e=>{if(y0===null)return;dy=e.clientY-y0;sheet.style.transform="translateY("+Math.min(low(),Math.max(0,from+dy))+"px)"};
+  grab.onpointerup=grab.onpointercancel=()=>{y0=null;sheet.style.transition="";set(Math.abs(dy)<8?!opened:dy<0)};
+  body.onscroll=()=>{if(!opened&&body.scrollTop>10)set(true)};
+  set(opened);
+  const path=el("div","","path",null,body),X=i=>i%2?78:12,ns="http://www.w3.org/2000/svg";
   const svg=document.createElementNS(ns,"svg"),line=document.createElementNS(ns,"path");
-  svg.setAttribute("width","100%");svg.setAttribute("height",L.length*100);
-  let d="";L.forEach((l,i)=>{const x=X[i%5]+36,y=i*100+36;d+=i?` C${X[(i-1)%5]+36} ${y-30} ${x} ${y-70} ${x} ${y}`:`M${x} ${y}`});
-  line.setAttribute("d",d);line.setAttribute("style","fill:none;stroke:var(--ac);stroke-width:4;stroke-dasharray:10 8");svg.append(line);path.append(svg);
-  L.forEach((l,i)=>{const row=el("div","","step",null,path),x=X[i%5],lock=i>done(),go=()=>lesson(i,[],0);
-    const lab=el("button","","label",go,row);lab.style.left=x+36+"px";lab.style.width="calc(100% - "+(x+36)+"px)";
-    el("span",(i+1)+". "+l.title,"",null,lab);el("span","›","",null,lab);
-    const node=el("button","","node",go,row);icon(["book","person","home","cap","star"][i%5],node,"");node.style.left=x+"px";node.setAttribute("aria-label",l.title);
-    lab.disabled=node.disabled=lock;
-    if(i<done()||lock){const bd=el("i","","badge",null,row);bd.style.left=x+50+"px";icon(lock?"lock":"check",bd,"")}});
+  svg.setAttribute("width","100%");svg.setAttribute("height",T.length*92);
+  let d="";T.forEach((_,i)=>{const x=X(i)+37,y=i*92+37;d+=i?` C${X(i-1)+37} ${y-30} ${x} ${y-62} ${x} ${y}`:`M${x} ${y}`});
+  line.setAttribute("d",d);line.setAttribute("style","fill:none;stroke:#19d3ff;stroke-width:9;stroke-dasharray:11 5");svg.append(line);path.append(svg);
+  T.forEach((name,i)=>{const lock=done()<i*5,ok=done()>=(i+1)*5,x=X(i);
+    const row=el("div","","step"+(lock?" lock":ok?" done":""),null,path),go=()=>block(i);
+    const lab=el("button","","label",go,row);lab.style.left=x+37+"px";lab.style.width="calc(100% - "+(x+37)+"px)";
+    el("span",(i+1)+". "+name,"",null,lab);el("span",lock?"":"›","",null,lab);
+    const node=el("button","","node",go,row);node.style.left=x+"px";node.setAttribute("aria-label",name);
+    el("img","","",null,node).src="n"+i+".webp";lab.disabled=node.disabled=lock;
+    if(lock||ok){const bd=el("i","","badge",null,row);bd.style.left=x+52+"px";icon(lock?"lock":"check",bd,"")}});
+}
+function block(b){
+  app.innerHTML="";nav.hidden=true;scrollTo(0,0);
+  el("button","‹ Назад","pill",home);el("h1",T[b]);
+  const n0=b*5,d=done();el("div","Пройдено "+Math.max(0,Math.min(5,d-n0))+" из 5","dim");
+  for(let k=0;k<5;k++){const n=n0+k,btn=el("button","","row",()=>lesson(n,[],0));
+    el("span","Урок "+(k+1),"",null,btn);icon(n<d?"check":n>d?"lock":"book",btn);btn.disabled=n>d}
   el("p","Следующий урок открывается за 4 из 5.","dim");
 }
 function popup(m){if(tg&&tg.isVersionAtLeast("6.2"))tg.showAlert(m);else alert(m)}
@@ -121,10 +153,10 @@ function lesson(n,answers,mistakes){
       el("h1",r.score+" из 5");
       garfield(r.score,["Так, это никуда не годится! Повторим.","Ну как же так?! Давай ещё раз.","Я немного сержусь. Нужно повторить.","Неплохо, но можно лучше.","Отличная работа! Почти без ошибок.","ИДЕАЛЬНО! Я в восторге!"][r.score]);
       el("div",r.item?"Тебе выпал предмет "+r.item+"!":"Шанс на подарок был "+r.chance+"%.","card");
-      el("button","Продолжить","main",home)}).catch(fail);
+      el("button","Продолжить","main",()=>block(n/5|0))}).catch(fail);
     return}
   const [q,right,w1,w2,hint]=Q[i];
-  el("div",L[n].title+" · "+(i+1)+" из "+Q.length,"dim");
+  el("div",T[n/5|0]+" · урок "+(n%5+1)+" · "+(i+1)+" из "+Q.length,"dim");
   const bar=el("div","","bar");el("i","","",null,bar).style.width=i/Q.length*100+"%";
   garfield(Math.max(0,4-mistakes),"Переведи: «"+q+"»",true);if(!mistakes)app.querySelector("img.hero").src="think.webp";
   const img=app.querySelector("img.hero"),say=app.querySelector(".card");
@@ -136,7 +168,7 @@ function lesson(n,answers,mistakes){
     say.textContent=ok?"Верно! "+hint:"Не совсем. Правильно: "+right+". "+hint;
     el("button","Дальше","main",()=>lesson(n,[...answers,a],m));
   }));
-  el("button","Выйти из урока","",home);
+  el("button","Выйти из урока","",()=>block(n/5|0));
 }
 function collection(){
   app.innerHTML="";el("h1","Коллекция");garfield(4,u.items.length?"Что мне надеть?":"Пока пусто. Проходи уроки без ошибок.");
@@ -148,10 +180,8 @@ function plans(){
   el("p","Оплата появится позже.","dim");
 }
 function profile(){
-  app.innerHTML="";const tu=tg&&tg.initDataUnsafe.user||{},light=document.documentElement.dataset.theme==="light";
-  const toggle=()=>{theme(light?"dark":"light");profile()};
-  const h=el("div","","head");el("span","","",null,h).style.width="44px";el("h1","👤 Профиль","",null,h);
-  const gear=el("button","⚙️","pill",toggle,h);gear.setAttribute("aria-label","Сменить тему");
+  app.innerHTML="";const tu=tg&&tg.initDataUnsafe.user||{},x=0;
+  const h=el("div","","head");el("h1","👤 Профиль","",null,h);h.style.justifyContent="center";
   icon("a1",el("div","Твой уровень ","pill"));
   const av=el("div","","ava");let pic=tu.photo_url;try{pic=localStorage.getItem("ava")||pic}catch(e){}
   if(pic)av.style.backgroundImage='url("'+pic+'")';else av.textContent="🙂";
@@ -161,13 +191,12 @@ function profile(){
     try{localStorage.setItem("ava",c.toDataURL("image/jpeg",.85))}catch(e){}profile()};img.src=URL.createObjectURL(f.files[0])};
   el("h1",(tu.first_name||"Ученик")+(tu.username?" @"+tu.username:""));
   const st=el("div","","stats card");
-  [["book",u.lessons,"пройдено"],["trophy",done()+"/"+L.length,"уровни"],["star",u.items.length,"предметы"]].forEach(([ic,v,n])=>{const d=el("div","","dim",null,st);icon(ic,d,"");el("b",v,"",null,d);el("span",n,"",null,d)});
-  const sw=el("button","","row",toggle);el("span","Тёмная тема","",null,sw);el("span","","switch"+(light?"":" on"),null,sw);sw.setAttribute("aria-pressed",!light);
+  [["book",u.lessons,"пройдено"],["trophy",done()+"/"+L.length,"уроки"],["star",u.items.length,"предметы"]].forEach(([ic,v,n])=>{const d=el("div","","dim",null,st);icon(ic,d,"");el("b",v,"",null,d);el("span",n,"",null,d)});
   el("div","📊 Другие преподаватели скоро появятся.","card dim");
 }
 const ICON={"Уроки":"M2 4c4-1 7 0 9 2v15c-2-2-5-2-9-1zM22 4c-4-1-7 0-9 2v15c2-2 5-2 9-1z","Коллекция":"M12 2l3 7 7 .5-5.5 4.8L18.2 22 12 18l-6.2 4 1.7-7.7L2 9.5 9 9z","Подписка":"M3 7l5 4 4-7 4 7 5-4-2 12H5z","Профиль":"M12 3a5 5 0 110 10 5 5 0 010-10zM3 22c0-10 18-10 18 0z"};
 [["Уроки",home],["Коллекция",collection],["Подписка",plans],["Профиль",profile]].forEach(([n,f])=>{const b=el("button",n,"",()=>{[...nav.children].forEach(x=>x.className=x===b?"on":"");scrollTo(0,0);f()},nav);b.insertAdjacentHTML("afterbegin",'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+ICON[n]+'"/></svg>')});
-if(tg){tg.ready();tg.expand()}
+if(tg){tg.ready();tg.expand();if(tg.isVersionAtLeast("7.7"))tg.disableVerticalSwipes()}
 nav.hidden=true;
 api("load").then(()=>{nav.hidden=false;nav.firstChild.click()}).catch(fail);
 </script>
